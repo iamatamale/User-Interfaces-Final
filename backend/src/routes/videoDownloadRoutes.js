@@ -4,6 +4,7 @@
 import path from 'path'
 import { ensureMediaFolder } from '../utils/paths.js'
 import { ytDlpWrap } from '../utils/ytdlp.js'
+import { ffmpegPath } from '../utils/ffmpeg.js'
 
 export function videoRoutes(fastify){
     //api url is http://localhost:3001/api + /api/downloadVideo
@@ -38,6 +39,7 @@ export function videoRoutes(fastify){
                 '-o', path.join(songsDir, '%(title)s.%(ext)s'),
                 '-o', `thumbnail:${path.join(thumbnailsDir, '%(title)s.%(ext)s')}`,
                 '--print', 'after_move:filepath',
+                '--ffmpeg-location', ffmpegPath,
                 video_url
             ])
 

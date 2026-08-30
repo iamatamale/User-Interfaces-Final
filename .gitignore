@@ -32,3 +32,6 @@ coverage/
 # downloaded media
 *.mp3
 *.jpg
+
+# downloaded binaries
+backend/bin/
