@@ -2,9 +2,11 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Input, Button, Space } from "antd";
+import { AudioPlayer } from "./Components/audioPlayer";
+import { be_url } from "./config";
 
-//default backend url
-export const be_url = 'http://localhost:3001/api'
+// append api for apis
+const be_api_url = be_url+'/api'
 export default function Home() {
 
   const [youtubeURL, setYoutubeURL] = useState('')
@@ -16,7 +18,7 @@ export default function Home() {
     setLoading(true)
     try {
       //call backend api
-      const res = await fetch(`${be_url}/downloadVideo`, {
+      const res = await fetch(`${be_api_url}/downloadVideo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -50,7 +52,11 @@ export default function Home() {
       </Button>
       
       {result && (
+        <>
         <pre>{JSON.stringify(result, null, 2)}</pre>
+        <AudioPlayer song={result} />
+        </>
+        
       )}
     </div>
   );

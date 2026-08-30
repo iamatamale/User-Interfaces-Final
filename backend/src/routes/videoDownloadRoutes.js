@@ -25,7 +25,7 @@ export function videoRoutes(fastify){
 
 
             //create / return path to media folder
-            const { songsDir, thumbnailsDir } = ensureMediaFolder('media')
+            const { folderPath, songsDir, thumbnailsDir } = ensureMediaFolder('media')
 
             //download the mp3 with embedded thumbnail and the standalone thumbnail image
             // files are named after video name
@@ -38,20 +38,30 @@ export function videoRoutes(fastify){
                 '--convert-thumbnails', 'jpg',
                 '-o', path.join(songsDir, '%(title)s.%(ext)s'),
                 '-o', `thumbnail:${path.join(thumbnailsDir, '%(title)s.%(ext)s')}`,
+                '--print', '%(uploader)s',
                 '--print', 'after_move:filepath',
                 '--ffmpeg-location', ffmpegPath,
                 video_url
             ])
 
-            // return paths in api for testing
-            const songPath = stdout.trim()
-            const thumbnailPath = path.join(thumbnailsDir, `${path.basename(songPath, '.mp3')}.jpg`)
+            // uploader prints first, filepath prints last
+            const [author, songPath] = stdout.trim().split('\n')
+            const songName = path.basename(songPath, '.mp3')
+            const thumbnailPath = path.join(thumbnailsDir, `${songName}.jpg`)
+
+            //build urls the frontend can use for <audio>/<img> src
+            const toMediaUrl = (filePath) => '/media/' + path
+                .relative(folderPath, filePath)
+                .split(path.sep)
+                .map(encodeURIComponent)
+                .join('/')
 
             return {
-                success: true, 
-                data: video_url, 
-                songPath, 
-                thumbnailPath
+                success: true,
+                song_title: songName,
+                author,
+                audioUrl: toMediaUrl(songPath),
+                thumbnailUrl: toMediaUrl(thumbnailPath)
             }
         }catch(err){ //error if api fails
             return reply.status(500).send({

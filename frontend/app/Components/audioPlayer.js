@@ -1,0 +1,141 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Play, Pause } from 'lucide-react';
+import { be_url } from '../config';
+
+export const AudioPlayer = ({ song }) => {
+    const { song_title: trackTitle, author, audioUrl, thumbnailUrl } = song;
+    const audioSrc = `${be_url}${audioUrl}`;
+    const thumbnailSrc = thumbnailUrl ? `${be_url}${thumbnailUrl}` : null;
+
+    const AudioRef = useRef(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+
+    const togglePlayPause = () => {
+        if(isPlaying){
+            AudioRef.current.pause()
+        }else{
+            AudioRef.current.play()
+        }
+        setIsPlaying(!isPlaying)
+    }
+
+    // update progress bar as audio plays
+    const handleTimeUpdate = () => {
+        setCurrentTime(AudioRef.current.currentTime);
+    };
+
+    // capture total duration from metadata
+    const handleLoadedMetadata = () => {
+        setDuration(AudioRef.current.duration);
+    };
+
+    // handle manual time change
+    const handleTimeChange = (e) => {
+        const newTime = Number(e.target.value);
+        AudioRef.current.currentTime = newTime;
+        setCurrentTime(newTime);
+    };
+
+    // helper to format time into min/sec
+    const formatTime = (time) => {
+        if (isNaN(time)) return "0:00";
+        const minutes = Math.floor(time / 60);
+        const seconds = Math.floor(time % 60);
+        return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+    };
+
+    return (
+        <div
+            style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '16px',
+                padding: '12px',
+                maxWidth: '360px',
+                borderRadius: '16px',
+                background: '#F5F7FA',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
+            }}
+        >
+            <audio
+                ref={AudioRef}
+                src={audioSrc}
+                onTimeUpdate={handleTimeUpdate}
+                onLoadedMetadata={handleLoadedMetadata}
+            />
+            {thumbnailSrc && (
+                <img
+                    src={thumbnailSrc}
+                    alt={trackTitle}
+                    style={{
+                        width: '64px',
+                        height: '64px',
+                        borderRadius: '12px',
+                        objectFit: 'cover',
+                        flexShrink: 0
+                    }}
+                />
+            )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <h2
+                    style={{
+                        margin: 0,
+                        fontSize: '16px',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                    }}
+                >
+                    {trackTitle}
+                </h2>
+                {author && (
+                    <p
+                        style={{
+                            margin: 0,
+                            fontSize: '13px',
+                            color: '#666',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                        }}
+                    >
+                        {author}
+                    </p>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                    <input
+                        type="range"
+                        min={0}
+                        max={duration || 0}
+                        value={currentTime}
+                        onChange={handleTimeChange}
+                        style={{ flex: 1, accentColor: '#4A90D9', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: '12px', color: '#666', whiteSpace: 'nowrap' }}>
+                        {formatTime(currentTime)} / {formatTime(duration)}
+                    </span>
+                </div>
+            </div>
+            <button
+                onClick={togglePlayPause}
+                style={{
+                    background: "#AACCEE",
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0
+                }}
+            >
+                {isPlaying ? <Pause /> : <Play />}
+            </button>
+        </div>
+    )
+}
