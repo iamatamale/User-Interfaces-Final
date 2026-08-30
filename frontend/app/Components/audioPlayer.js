@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { be_url } from '../config';
 
 export const AudioPlayer = ({ song }) => {
@@ -11,6 +11,7 @@ export const AudioPlayer = ({ song }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
+    const [volume, setVolume] = useState(1);
 
     const togglePlayPause = () => {
         if(isPlaying){
@@ -38,6 +39,20 @@ export const AudioPlayer = ({ song }) => {
         setCurrentTime(newTime);
     };
 
+    // handle volume slider change
+    const handleVolumeChange = (e) => {
+        const newVolume = Number(e.target.value);
+        AudioRef.current.volume = newVolume;
+        setVolume(newVolume);
+    };
+
+    // toggle mute by clicking the volume icon
+    const toggleMute = () => {
+        const newVolume = volume === 0 ? 1 : 0;
+        AudioRef.current.volume = newVolume;
+        setVolume(newVolume);
+    };
+
     // helper to format time into min/sec
     const formatTime = (time) => {
         if (isNaN(time)) return "0:00";
@@ -53,7 +68,6 @@ export const AudioPlayer = ({ song }) => {
                 alignItems: 'center',
                 gap: '16px',
                 padding: '12px',
-                maxWidth: '360px',
                 borderRadius: '16px',
                 background: '#F5F7FA',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
@@ -64,6 +78,7 @@ export const AudioPlayer = ({ song }) => {
                 src={audioSrc}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onCanPlay={() => { AudioRef.current.volume = volume; }}
             />
             {thumbnailSrc && (
                 <img
@@ -136,6 +151,36 @@ export const AudioPlayer = ({ song }) => {
             >
                 {isPlaying ? <Pause /> : <Play />}
             </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <button
+                    onClick={toggleMute}
+                    style={{
+                        background: 'transparent',
+                        border: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        padding: 0,
+                        color: '#666'
+                    }}
+                >
+                    {volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                </button>
+                <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={volume}
+                    onChange={handleVolumeChange}
+                    style={{ 
+                        width: '80px', 
+                        accentColor: '#4A90D9', 
+                        cursor: 'pointer' 
+                    }}
+                />
+            </div>
         </div>
     )
 }

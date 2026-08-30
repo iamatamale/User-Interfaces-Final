@@ -37,24 +37,36 @@ export default function Home() {
     <div className="flex gap-4 flex-col flex-1 items-center justify-center" style={{color:'black'}}>
       <Space orientation="vertical" align="center">
         Input Youtube URL
-        <Input // input box for URL
-        style={{width: 300}}
-        value={youtubeURL}
-        onChange={(e) => setYoutubeURL(e.target.value)}
-        placeholder="https://www.youtube.com/watch?v=....">
-        </Input>
+        <Space orientation="horizontal">
+          {/* input box for URL */}
+          <Input 
+            style={{width: 300}}
+            value={youtubeURL}
+            onChange={(e) => setYoutubeURL(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=....">
+          </Input>
+          {/* download video button */}
+          <Button 
+            onClick={handleVideoDownload} 
+            loading={loading}
+          >
+            Click to Download
+          </Button>
+        </Space>
+        
       </Space>
       
-      <Button 
-        onClick={handleVideoDownload} 
-        loading={loading}>
-          Click to Download
-      </Button>
       
+      {/* api result */}
       {result && (
         <>
         <pre>{JSON.stringify(result, null, 2)}</pre>
-        <AudioPlayer song={result} />
+        {
+          // if result is a success, display audio player
+          result.success && (
+            <AudioPlayer song={result} />
+          )
+        }
         </>
         
       )}
