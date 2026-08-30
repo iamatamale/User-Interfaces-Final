@@ -1,11 +1,16 @@
 //route to download a video, current only returns the url sent to it
 // to add another route, just create another fastify.x function within
 // the exported function
+import path from 'path'
+import { ensureMediaFolder } from '../utils/paths.js'
+import { ytDlpWrap } from '../utils/ytdlp.js'
+
 export function videoRoutes(fastify){
     //api url is http://localhost:3001/api + /api/downloadVideo
     fastify.post('/api/downloadVideo', async(request,reply) => {
         try{
             //get the variable from the request body
+            //todo validate youtube url
             const { video_url } = request.body
 
             // no url entered into input box
@@ -17,13 +22,40 @@ export function videoRoutes(fastify){
                 })
             }
 
-            //todo actualy download the mp3
 
-            return {success: true, data: video_url}
+            //create / return path to media folder
+            const { songsDir, thumbnailsDir } = ensureMediaFolder('media')
+
+            //download the mp3 with embedded thumbnail and the standalone thumbnail image
+            // files are named after video name
+            const stdout = await ytDlpWrap.execPromise([
+                '-x',
+                '--audio-format', 'mp3',
+                '--embed-thumbnail',
+                '--add-metadata',
+                '--write-thumbnail',
+                '--convert-thumbnails', 'jpg',
+                '-o', path.join(songsDir, '%(title)s.%(ext)s'),
+                '-o', `thumbnail:${path.join(thumbnailsDir, '%(title)s.%(ext)s')}`,
+                '--print', 'after_move:filepath',
+                video_url
+            ])
+
+            // return paths in api for testing
+            const songPath = stdout.trim()
+            const thumbnailPath = path.join(thumbnailsDir, `${path.basename(songPath, '.mp3')}.jpg`)
+
+            return {
+                success: true, 
+                data: video_url, 
+                songPath, 
+                thumbnailPath
+            }
         }catch(err){ //error if api fails
             return reply.status(500).send({
                 success: false, 
-                error: 'Video download API', 
+                error: 'Video download API',
+                cause: err.cause, 
                 message: err.message})
         }
     })
