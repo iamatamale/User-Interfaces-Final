@@ -12,6 +12,7 @@ export const AudioPlayer = ({ song }) => {
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(1);
+    const previousVolumeRef = useRef(1);
 
     const togglePlayPause = () => {
         if(isPlaying){
@@ -42,13 +43,16 @@ export const AudioPlayer = ({ song }) => {
     // handle volume slider change
     const handleVolumeChange = (e) => {
         const newVolume = Number(e.target.value);
+        if (newVolume > 0) {
+            previousVolumeRef.current = newVolume;
+        }
         AudioRef.current.volume = newVolume;
         setVolume(newVolume);
     };
 
     // toggle mute by clicking the volume icon
     const toggleMute = () => {
-        const newVolume = volume === 0 ? 1 : 0;
+        const newVolume = volume === 0 ? previousVolumeRef.current : 0;
         AudioRef.current.volume = newVolume;
         setVolume(newVolume);
     };
