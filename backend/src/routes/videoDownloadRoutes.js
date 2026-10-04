@@ -22,7 +22,7 @@ export function videoRoutes(fastify){
                     message: 'video_url is required'
                 })
             }
-
+            //todo trim illegal character out of file titles
 
             //create / return path to media folder
             const { folderPath, songsDir, thumbnailsDir } = ensureMediaFolder('media')

@@ -43,7 +43,8 @@ export default function Home() {
             style={{width: 300}}
             value={youtubeURL}
             onChange={(e) => setYoutubeURL(e.target.value)}
-            placeholder="https://www.youtube.com/watch?v=....">
+            placeholder="https://www.youtube.com/watch?v=...."
+            allowClear>
           </Input>
           {/* download video button */}
           <Button 
