@@ -3,7 +3,7 @@ import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { be_url } from '../config';
 
 export const AudioPlayer = ({ song }) => {
-    const { song_title: trackTitle, author, audioUrl, thumbnailUrl } = song;
+    const { songTitle: trackTitle, author, audioUrl, thumbnailUrl } = song;
     const audioSrc = `${be_url}${audioUrl}`;
     const thumbnailSrc = thumbnailUrl ? `${be_url}${thumbnailUrl}` : null;
 
@@ -89,8 +89,8 @@ export const AudioPlayer = ({ song }) => {
                     src={thumbnailSrc}
                     alt={trackTitle}
                     style={{
-                        width: '64px',
-                        height: '64px',
+                        width: '96px',
+                        height: '96px',
                         borderRadius: '12px',
                         objectFit: 'cover',
                         flexShrink: 0
@@ -101,7 +101,7 @@ export const AudioPlayer = ({ song }) => {
                 <h2
                     style={{
                         margin: 0,
-                        fontSize: '16px',
+                        fontSize: '20px',
                         fontWeight: 600,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -114,7 +114,7 @@ export const AudioPlayer = ({ song }) => {
                     <p
                         style={{
                             margin: 0,
-                            fontSize: '13px',
+                            fontSize: '15px',
                             color: '#666',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -133,11 +133,16 @@ export const AudioPlayer = ({ song }) => {
                         onChange={handleTimeChange}
                         style={{ flex: 1, accentColor: '#4A90D9', cursor: 'pointer' }}
                     />
-                    <span style={{ fontSize: '12px', color: '#666', whiteSpace: 'nowrap' }}>
+                    <span style={{ 
+                        fontSize: '14px', 
+                        color: '#666', 
+                        whiteSpace: 'nowrap' 
+                    }}>
                         {formatTime(currentTime)} / {formatTime(duration)}
                     </span>
                 </div>
             </div>
+            
             <button
                 onClick={togglePlayPause}
                 style={{

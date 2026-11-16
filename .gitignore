@@ -35,3 +35,6 @@ coverage/
 
 # downloaded binaries
 backend/bin/
+
+# sqlite database folder (includes -wal/-shm files)
+data/

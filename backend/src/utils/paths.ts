@@ -9,7 +9,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT_DIR = path.resolve(dirname, '..', '..', '..')
 
 // creates if missing and returns the absolute path to a folder that sits next to backend/ and frontend/
-export function ensureMediaFolder(folderName) {
+export function ensureMediaFolder(folderName: string) {
     const folderPath = path.join(ROOT_DIR, folderName)
     fs.mkdirSync(folderPath, { recursive: true })
 
