@@ -28,3 +28,13 @@ yarn-error.log*
 *.pem
 .vercel
 coverage/
+
+# downloaded media
+*.mp3
+*.jpg
+
+# downloaded binaries
+backend/bin/
+
+# sqlite database folder (includes -wal/-shm files)
+data/
