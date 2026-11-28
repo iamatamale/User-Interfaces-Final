@@ -105,13 +105,12 @@ export function Cassette({ label, side = 'A', spinning = false, progress = 0, co
         {controls ? (
           <rect x={206} y={330} width={228} height={70} fill={cream} />
         ) : (
-          // like a real cassette: one straight row, mirrored around the middle,
-          // round capstan holes on the outside and square guide-pin holes on the inside
           <g fill="none" stroke={cream} strokeWidth={4}>
-            <circle cx={228} cy={372} r={10} />
-            <rect x={267} y={363} width={18} height={18} />
-            <rect x={355} y={363} width={18} height={18} />
-            <circle cx={412} cy={372} r={10} />
+            <circle cx={250} cy={366} r={11} />
+            <circle cx={278} cy={360} r={11} />
+            <circle cx={320} cy={358} r={16} />
+            <circle cx={362} cy={360} r={11} />
+            <circle cx={390} cy={366} r={11} />
           </g>
         )}
 
