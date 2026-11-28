@@ -1,4 +1,5 @@
 'use client'
+import { ScrollingText } from './scrollingText'
 
 // colors used by the cassette drawing
 const cream = '#F2ECE2'
@@ -105,7 +106,7 @@ export function Cassette({ label, spinning = false, controls, style }) {
         <Screw x={602} y={382} />
       </svg>
 
-      {/* label text sits on top of the cream strip, cut off with ... if it's too long */}
+      {/* label text sits on top of the cream strip, scrolls sideways if it's too long */}
       <div
         title={label}
         style={{
@@ -114,7 +115,8 @@ export function Cassette({ label, spinning = false, controls, style }) {
           fontSize: '4.2cqi', color: ink, letterSpacing: '0.06em',
         }}
       >
-        <span style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{label}</span>
+        {/* maxWidth keeps short labels centered, long ones fill the strip and scroll */}
+        <ScrollingText style={{ maxWidth: '100%' }}>{label}</ScrollingText>
       </div>
 
       {/* controls sit on top of the cream panel in the bottom window */}

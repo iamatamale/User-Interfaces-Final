@@ -26,3 +26,23 @@ body {
   font-family: VAR(--font-retro), ui-monospace, monospace;
   letter-spacing: 0.04em;
 }
+
+/* scrolling text for things that don't fit, used by Components/scrollingText.js */
+/* pauses at the start for a moment, then slides left until the repeat is where the text started */
+@keyframes marquee {
+  0%, 15% { transform: translateX(0); }
+  100% { transform: translateX(calc(-1 * var(--marquee-distance))); }
+}
+
+.marquee-always .marquee-track,
+.marquee-hover:hover .marquee-track,
+.marquee-host:hover .marquee-hover .marquee-track {
+  animation: marquee var(--marquee-duration) linear infinite;
+}
+
+/* no scrolling for people who turn off animations in their OS; the text just fades out at the edge */
+@media (prefers-reduced-motion: reduce) {
+  .marquee .marquee-track {
+    animation: none !important;
+  }
+}

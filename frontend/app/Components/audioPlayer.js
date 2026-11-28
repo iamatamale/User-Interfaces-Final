@@ -1,9 +1,13 @@
 import React from 'react';
+import { ScrollingText } from './scrollingText';
+import { colors } from '../theme';
 
 // a song shown as plain text: click it to play, click again to pause (the actual audio is in usePlayer)
-// isCurrent: this is the song loaded in the now playing bar (shown in blue)
+// isCurrent: this is the song loaded in the player (the row gets a pink background in page.js)
 // isPlaying: the current song is playing right now
 // onPlayPause: called when the song is clicked
+// title + author scroll sideways if they don't fit: always for the current song,
+// otherwise while the row is hovered (the row in page.js has className="marquee-host")
 export const AudioPlayer = ({ song, isCurrent = false, isPlaying = false, onPlayPause }) => {
     const { songTitle: trackTitle, author } = song;
     const label = isCurrent && isPlaying ? `Pause ${trackTitle}` : `Play ${trackTitle}`;
@@ -17,10 +21,7 @@ export const AudioPlayer = ({ song, isCurrent = false, isPlaying = false, onPlay
             aria-label={label}
             className="hover:underline"
             style={{
-                // title and author on one line; if it's too long the title gets the "..." first
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: '8px',
+                display: 'block',
                 width: '100%',
                 minWidth: 0,
                 padding: 0,
@@ -28,36 +29,15 @@ export const AudioPlayer = ({ song, isCurrent = false, isPlaying = false, onPlay
                 background: 'transparent',
                 textAlign: 'left',
                 cursor: 'pointer',
-                color: isCurrent ? '#1F5FA0' : 'inherit'
+                fontFamily: 'inherit',
+                letterSpacing: 'inherit',
+                color: colors.ink
             }}
         >
-            <span
-                style={{
-                    minWidth: 0,
-                    fontSize: '16px',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                }}
-            >
-                {trackTitle}
-            </span>
-            {author && (
-                <span
-                    style={{
-                        flexShrink: 0,
-                        maxWidth: '40%',
-                        fontSize: '13px',
-                        color: isCurrent ? '#4A90D9' : '#666',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis'
-                    }}
-                >
-                    {author}
-                </span>
-            )}
+            <ScrollingText mode={isCurrent ? 'always' : 'hover'}>
+                <span style={{ fontSize: '16px', fontWeight: 700 }}>{trackTitle}</span>
+                {author && <span style={{ fontSize: '13px', color: colors.text, marginLeft: '10px' }}>{author}</span>}
+            </ScrollingText>
         </button>
     )
 }

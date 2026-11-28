@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Input, Popconfirm } from 'antd';
 import { Trash2 } from 'lucide-react';
 import { colors } from '../theme';
+import { ScrollingText } from './scrollingText';
 
 // left sidebar: "now playing", "all songs" plus every playlist, and "+ new playlist" to create one
 // selectedId is null when "All Songs" is selected
@@ -85,10 +86,11 @@ export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, p
 
             {playlists.map((p) => (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-                    <button onClick={() => onSelect(p.id)} style={{ ...itemStyle(!playerOpen && selectedId === p.id), minWidth: 0, paddingRight: '44px' }}>
-                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {/* marquee-host: hovering the row scrolls a name that doesn't fit */}
+                    <button onClick={() => onSelect(p.id)} className="marquee-host" style={{ ...itemStyle(!playerOpen && selectedId === p.id), minWidth: 0, paddingRight: '44px' }}>
+                        <ScrollingText mode="hover" style={{ flex: 1 }}>
                             {p.playlistTitle}
-                        </span>
+                        </ScrollingText>
                         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.songCount}</span>
                     </button>
                     <Popconfirm title="Delete this playlist?" description="The songs are kept." onConfirm={() => onDelete(p.id)}>

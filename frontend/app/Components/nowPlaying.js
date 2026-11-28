@@ -3,6 +3,7 @@ import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Music, Shuffle, R
 import { be_url } from '../config';
 import { formatTime } from '../utils/formatTime';
 import { colors } from '../theme';
+import { ScrollingText } from './scrollingText';
 
 const REPEAT_TITLES = { off: 'Repeat: off', all: 'Repeat: all', one: 'Repeat: one song' };
 
@@ -133,20 +134,20 @@ export const NowPlaying = ({ player, onOpen }) => {
                     style={{
                         fontSize: '15px',
                         fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
                         cursor: song ? 'pointer' : 'default'
                     }}
                 >
-                    {song ? (
-                        <>
-                            {song.songTitle}
-                            {song.author && <span style={{ fontWeight: 400, color: colors.text }}> - {song.author}</span>}
-                        </>
-                    ) : (
-                        <span style={{ fontWeight: 400, color: colors.muted }}>pick a song to start listening</span>
-                    )}
+                    {/* scrolls sideways if the name doesn't fit */}
+                    <ScrollingText>
+                        {song ? (
+                            <>
+                                {song.songTitle}
+                                {song.author && <span style={{ fontWeight: 400, color: colors.text }}> - {song.author}</span>}
+                            </>
+                        ) : (
+                            <span style={{ fontWeight: 400, color: colors.muted }}>pick a song to start listening</span>
+                        )}
+                    </ScrollingText>
                 </div>
                 {/* progress bar, drag to seek */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>

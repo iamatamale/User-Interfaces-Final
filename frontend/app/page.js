@@ -306,8 +306,10 @@ export default function Home() {
               return (
                 // full-width row: number, then the song card stretches, the buttons stay their natural size on the right
                 // the song that's playing gets a pink background and a red bar on the left
+                // marquee-host: hovering anywhere on the row scrolls a song name that doesn't fit
                 <div
                   key={s.id}
+                  className="marquee-host"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
