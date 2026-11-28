@@ -304,7 +304,12 @@ export default function Home() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '48px', marginTop: '8px' }}>
             {/* clicking the cassette opens the big player */}
             <div onClick={() => setPlayerOpen(true)} title="Open the cassette player" style={{ flex: '0 0 300px', transform: 'rotate(-2.5deg)', cursor: 'pointer' }}>
-              <Cassette label={listTitle} />
+              {/* shows the open side, and the reels turn while a song from this list is playing */}
+              <Cassette
+                label={listTitle}
+                side={side}
+                spinning={player.isPlaying && visibleSongs.some(s => s.id === player.currentSong?.id)}
+              />
             </div>
             <div style={{ minWidth: 0 }}>
               <h1 style={{ margin: 0, fontSize: '42px', fontWeight: 700, fontStyle: 'italic', color: colors.ink, lineHeight: 1.15, overflowWrap: 'anywhere' }}>

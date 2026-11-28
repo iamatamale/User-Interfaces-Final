@@ -16,17 +16,6 @@ function Screw({ x, y }) {
   )
 }
 
-// four point sparkle
-function Sparkle({ x, y, s = 1, fill = ink }) {
-  return (
-    <path
-      transform={`translate(${x} ${y}) scale(${s})`}
-      d="M0 -14 C2 -4 4 -2 14 0 C4 2 2 4 0 14 C-2 4 -4 2 -14 0 C-4 -2 -2 -4 0 -14Z"
-      fill={fill}
-    />
-  )
-}
-
 // one tape reel, spins while the song is playing
 // animate-spin is tailwind's spin animation, transformBox makes it turn around the reel's own center
 function Reel({ x, y, spinning }) {
@@ -48,9 +37,10 @@ function Reel({ x, y, spinning }) {
 
 // cassette drawing from the mockup
 // label: the text on the cream strip at the top
+// side: the letter on the badge on the left, 'A' or 'B'
 // spinning: turns the reels (pass player.isPlaying)
 // controls: buttons shown in the cream window at the bottom (the big player), leave out for the small decorative one
-export function Cassette({ label, spinning = false, controls, style }) {
+export function Cassette({ label, side = 'A', spinning = false, controls, style }) {
   return (
     // containerType lets the label text scale with the cassette's width
     <div style={{ position: 'relative', width: '100%', aspectRatio: '640 / 420', containerType: 'inline-size', ...style }}>
@@ -77,14 +67,9 @@ export function Cassette({ label, spinning = false, controls, style }) {
         <Reel x={230} y={176} spinning={spinning} />
         <Reel x={410} y={176} spinning={spinning} />
 
-        {/* side A badge, right badge and sparkles */}
+        {/* side badge, shows which side of the list is open / playing */}
         <rect x={50} y={152} width={46} height={50} rx={6} fill={cream} />
-        <text x={73} y={190} textAnchor="middle" fontSize={34} fontWeight={700} fill={ink} fontFamily="Arial, sans-serif">A</text>
-        <rect x={538} y={128} width={52} height={66} rx={7} fill={ink} stroke={cream} strokeWidth={2} />
-        <Sparkle x={564} y={161} s={1.1} fill={cream} />
-        <Sparkle x={78} y={128} />
-        <Sparkle x={96} y={116} s={0.45} />
-        <Sparkle x={556} y={226} />
+        <text x={73} y={190} textAnchor="middle" fontSize={34} fontWeight={700} fill={ink} fontFamily="Arial, sans-serif">{side}</text>
 
         {/* bottom window: a cream panel for the controls, or the little holes */}
         <path d="M150 412 L192 318 H448 L490 412" fill={ink} stroke={cream} strokeWidth={2.5} />

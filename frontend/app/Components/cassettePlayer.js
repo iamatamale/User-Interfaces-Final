@@ -41,7 +41,7 @@ const toggleButton = (on) => ({
 // the big "now playing" screen: cassette with the controls in its bottom window, progress bar under it
 // player is what usePlayer() returns (same as NowPlaying)
 export const CassettePlayer = ({ player }) => {
-    const { currentSong: song, isPlaying, currentTime, duration, volume, hasNext, shuffle, repeat } = player;
+    const { currentSong: song, isPlaying, currentTime, duration, volume, hasNext, shuffle, repeat, currentSide } = player;
     // fall back to the duration from the backend until the audio has loaded
     const total = song ? (duration || song.duration || 0) : 0;
     const percent = total ? Math.min(100, (currentTime / total) * 100) : 0;
@@ -50,6 +50,8 @@ export const CassettePlayer = ({ player }) => {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
             <Cassette
                 label={song ? `${song.songTitle}${song.author ? ` - ${song.author}` : ''}` : '-- no tape --'}
+                side={currentSide}
+                spinning={isPlaying}
                 style={{ maxWidth: '620px' }}
                 controls={
                     <>

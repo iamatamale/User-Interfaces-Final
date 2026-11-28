@@ -93,6 +93,10 @@ export function usePlayer() {
     };
 
     const currentIndex = currentSong ? queue.findIndex(s => s.id === currentSong.id) : -1;
+    // which side of the tape the current song is on, in the list it was started from (side B = second half)
+    // ignores shuffle, so it matches the SIDE A / SIDE B tabs on the page
+    const originalIndex = currentSong ? originalQueue.findIndex(s => s.id === currentSong.id) : -1;
+    const currentSide = originalIndex >= Math.ceil(originalQueue.length / 2) ? 'B' : 'A';
     const isLast = currentIndex === queue.length - 1;
     // with repeat all, the last song wraps around to the first, so there's always a next song
     const hasNext = currentIndex !== -1 && (!isLast || repeat === 'all');
@@ -204,6 +208,7 @@ export function usePlayer() {
         duration,
         volume,
         hasNext,
+        currentSide,
         shuffle,
         repeat,
         playSong,
