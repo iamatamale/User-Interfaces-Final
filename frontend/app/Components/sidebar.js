@@ -3,14 +3,16 @@ import { Input, Popconfirm } from 'antd';
 import { Pencil, Trash2 } from 'lucide-react';
 import { colors } from '../theme';
 import { ScrollingText } from './scrollingText';
+import { LevelBars } from './levelBars';
 
 // left sidebar: "now playing", "all songs" plus every playlist, and "+ new playlist" to create one
 // selectedId is null when "All Songs" is selected
 // playerOpen: the big cassette player is showing, so "now playing" is highlighted instead of a list
 // onOpenPlayer: called when "now playing" is clicked
 // isPlaying: shows the little red bars next to "now playing"
+// analyser: player.analyser, makes those bars move with the music
 // onRename(id, title): saves a new playlist name, returns true on success
-export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, onRename, playerOpen = false, onOpenPlayer, isPlaying = false }) => {
+export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, onRename, playerOpen = false, onOpenPlayer, isPlaying = false, analyser = null }) => {
     const [newTitle, setNewTitle] = useState('');
     const [creating, setCreating] = useState(false);
     // the new playlist box only shows after clicking "+ new playlist"
@@ -104,14 +106,8 @@ export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, o
         >
             <button onClick={onOpenPlayer} style={{ ...itemStyle(playerOpen), justifyContent: 'space-between' }}>
                 now playing
-                {/* three red bars while music is playing */}
-                {isPlaying && (
-                    <span style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '16px' }}>
-                        <span style={{ width: '4px', height: '60%', background: colors.red }} />
-                        <span style={{ width: '4px', height: '100%', background: colors.red }} />
-                        <span style={{ width: '4px', height: '40%', background: colors.red }} />
-                    </span>
-                )}
+                {/* three red bars while music is playing, bouncing with the bass / mids / highs */}
+                {isPlaying && <LevelBars analyser={analyser} />}
             </button>
 
             <div style={{ fontSize: '13px', color: colors.muted, margin: '22px 24px 8px', paddingBottom: '14px', borderBottom: `2px solid ${colors.line}`, letterSpacing: '0.12em' }}>

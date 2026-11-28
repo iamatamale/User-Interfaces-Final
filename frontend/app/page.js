@@ -8,8 +8,10 @@ import { CassettePlayer } from "./Components/cassettePlayer";
 import { Sidebar } from "./Components/sidebar";
 import { EditSongModal } from "./Components/editSongModal";
 import { Cassette } from "./Components/cassette";
-import { AudioVisualizer } from "./Components/audioVisualizer";
-import { Eye, EyeOff } from "lucide-react";
+import { AudioVisualizer, VISUALIZER_MODES } from "./Components/audioVisualizer";
+import { useStoredNumber } from "./hooks/useStoredNumber";
+import { useWindowWidth } from "./hooks/useWindowWidth";
+import { Eye, EyeOff, MoreHorizontal } from "lucide-react";
 import { usePlayer } from "./hooks/usePlayer";
 import { formatTime, formatTotalDuration } from "./utils/formatTime";
 import { be_url } from "./config";
@@ -73,6 +75,17 @@ export default function Home() {
   const [playerOpen, setPlayerOpen] = useState(false)
   // the eye button in the bottom right shows/hides the background visualizer
   const [showVisualizer, setShowVisualizer] = useState(true)
+  // which visualizer style is showing (an index into VISUALIZER_MODES), remembered after a reload
+  // the button next to the eye cycles through them
+  const [storedModeIndex, setModeIndex] = useStoredNumber('visualizerMode', 0)
+  const modeIndex = Math.abs(Math.round(storedModeIndex)) % VISUALIZER_MODES.length
+  const visualizerMode = VISUALIZER_MODES[modeIndex]
+
+  // narrower laptop windows: the song row buttons (+ playlist / edit / remove / delete) move into a "⋯" menu
+  // so the song names keep enough room. 1000px is about where the names started getting squeezed
+  const compactRows = useWindowWidth() < 1000
+  // the song whose "delete" was picked from the ⋯ menu, its "Delete this song?" confirm is showing
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
   // playback for the whole page (one <audio>, queue, next/previous, volume)
   const player = usePlayer()
@@ -234,6 +247,23 @@ export default function Home() {
   const sortCompare = SORTS[sortBy].compare
   const visibleSongs = sortCompare ? [...listSongs].sort(sortCompare) : listSongs
 
+  // the ⋯ menu on each song row in narrower windows (same actions as the separate buttons on wide screens)
+  const rowMenuItems = [
+    playlists.length > 0
+      ? { key: 'playlist', label: 'add to playlist', children: playlists.map(p => ({ key: `playlist-${p.id}`, label: p.playlistTitle })) }
+      : { key: 'playlist', label: 'add to playlist (create one first)', disabled: true },
+    { key: 'edit', label: 'edit' },
+    ...(selectedPlaylistId !== null ? [{ key: 'remove', label: 'remove from playlist' }] : []),
+    { type: 'divider' },
+    { key: 'delete', label: 'delete', danger: true },
+  ]
+  const handleRowMenu = (key, song) => {
+    if (key.startsWith('playlist-')) addToPlaylist(Number(key.slice('playlist-'.length)), song)
+    else if (key === 'edit') setEditingSong(song)
+    else if (key === 'remove') removeFromPlaylist(song)
+    else if (key === 'delete') setConfirmDeleteId(song.id)
+  }
+
   // side A is the first half of the list, side B the second half
   const half = Math.ceil(visibleSongs.length / 2)
   const sideSongs = side === 'A' ? visibleSongs.slice(0, half) : visibleSongs.slice(half)
@@ -263,12 +293,30 @@ export default function Home() {
           playerOpen={playerOpen}
           onOpenPlayer={() => setPlayerOpen(true)}
           isPlaying={player.isPlaying}
+          analyser={player.analyser}
         />
 
         {/* everything right of the sidebar, with the audio visualizer behind it */}
         <div className="flex flex-1" style={{ position: 'relative', minWidth: 0 }}>
         {/* -28px stretches it over the page padding and the gap, so it runs from the sidebar's edge to the window's edge */}
-        {showVisualizer && <AudioVisualizer analyser={player.analyser} style={{ inset: '-28px' }} />}
+        {showVisualizer && <AudioVisualizer analyser={player.analyser} mode={visualizerMode} style={{ inset: '-28px' }} />}
+
+        {/* switches to the next visualizer style, sits just left of the eye toggle */}
+        {showVisualizer && (
+          <button
+            onClick={() => setModeIndex((modeIndex + 1) % VISUALIZER_MODES.length)}
+            title="Next visualizer style"
+            aria-label={`Visualizer style: ${visualizerMode}. Click for the next one`}
+            className="hover:underline"
+            style={{
+              position: 'absolute', right: '22px', bottom: '-12px', zIndex: 2,
+              background: 'transparent', border: 'none', cursor: 'pointer', padding: '6px',
+              fontFamily: 'inherit', fontSize: '14px', letterSpacing: 'inherit', color: colors.red,
+            }}
+          >
+            {visualizerMode} ›
+          </button>
+        )}
 
         {/* eye toggle for the visualizer, pinned to the bottom right corner (12px from the window's edge) */}
         <button
@@ -328,9 +376,10 @@ export default function Home() {
           ) : (
           <>
           {/* heading: tilted cassette on the left, title + song count / total length on the right */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '48px', marginTop: '8px' }}>
-            {/* clicking the cassette opens the big player */}
-            <div onClick={() => setPlayerOpen(true)} title="Open the cassette player" style={{ flex: '0 0 300px', transform: 'rotate(-2.5deg)', cursor: 'pointer' }}>
+          {/* the gap, cassette and title all shrink a bit in narrower windows (clamp = between a min and a max) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(20px, 4vw, 48px)', marginTop: '8px' }}>
+            {/* clicking the cassette opens the big player. it can shrink down to 170px wide */}
+            <div onClick={() => setPlayerOpen(true)} title="Open the cassette player" style={{ flex: '0 1 300px', minWidth: '170px', transform: 'rotate(-2.5deg)', cursor: 'pointer' }}>
               {/* shows the open side, and the reels turn while a song from this list is playing */}
               <Cassette
                 label={listTitle}
@@ -339,12 +388,16 @@ export default function Home() {
               />
             </div>
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ margin: 0, fontSize: '42px', fontWeight: 700, fontStyle: 'italic', color: colors.ink, lineHeight: 1.15, overflowWrap: 'anywhere' }}>
+              {/* break-word only splits a word if it can't fit on a line by itself, so "all songs" wraps between words */}
+              <h1 style={{ margin: 0, fontSize: 'clamp(28px, 3.6vw, 42px)', fontWeight: 700, fontStyle: 'italic', color: colors.ink, lineHeight: 1.15, overflowWrap: 'break-word' }}>
                 {listTitle}
               </h1>
               {/* worked out from the songs on screen so it updates right away when songs are added/removed */}
               <div style={{ fontSize: '18px', color: colors.ink, margin: '4px 0 12px' }}>
-                {visibleSongs.length} {visibleSongs.length === 1 ? 'track' : 'tracks'} • {formatTotalDuration(visibleSongs.reduce((total, s) => total + (s.duration || 0), 0))}
+                {/* nowrap on each part so a narrow window wraps at the bullet, never in the middle of "31 min" */}
+                <span style={{ whiteSpace: 'nowrap' }}>{visibleSongs.length} {visibleSongs.length === 1 ? 'track' : 'tracks'}</span>
+                {' • '}
+                <span style={{ whiteSpace: 'nowrap' }}>{formatTotalDuration(visibleSongs.reduce((total, s) => total + (s.duration || 0), 0))}</span>
               </div>
               {/* plays the open list from the top */}
               <Button type="primary" disabled={visibleSongs.length === 0} onClick={() => player.playSong(visibleSongs[0], visibleSongs)} style={{ fontSize: '16px', padding: '0 24px' }}>
@@ -419,6 +472,23 @@ export default function Home() {
                       onPlayPause={() => isCurrent ? player.togglePlay() : player.playSong(s, visibleSongs)}
                     />
                   </div>
+                  {compactRows ? (
+                    // narrow window: one ⋯ button with everything in a menu.
+                    // the delete confirm is opened by the menu (confirmDeleteId), not by clicking the button itself
+                    <Popconfirm
+                      title="Delete this song?"
+                      open={confirmDeleteId === s.id}
+                      onOpenChange={(open) => { if (!open) setConfirmDeleteId(null) }}
+                      onConfirm={() => { setConfirmDeleteId(null); handleDelete(s.id) }}
+                    >
+                      <Dropdown trigger={['click']} menu={{ items: rowMenuItems, onClick: ({ key }) => handleRowMenu(key, s) }}>
+                        <Button type="text" size="small" loading={deletingId === s.id} aria-label={`More actions for ${s.songTitle}`} title="More actions">
+                          <MoreHorizontal size={18} />
+                        </Button>
+                      </Dropdown>
+                    </Popconfirm>
+                  ) : (
+                  <>
                   <Dropdown
                     trigger={['click']}
                     disabled={playlists.length === 0}
@@ -436,6 +506,8 @@ export default function Home() {
                   <Popconfirm title="Delete this song?" onConfirm={() => handleDelete(s.id)}>
                     <Button type="text" size="small" danger loading={deletingId === s.id}>delete</Button>
                   </Popconfirm>
+                  </>
+                  )}
                   {/* song length, tabular-nums keeps the digits lined up between rows */}
                   <span style={{ fontVariantNumeric: 'tabular-nums', marginLeft: '8px' }}>
                     {formatTime(s.duration)}

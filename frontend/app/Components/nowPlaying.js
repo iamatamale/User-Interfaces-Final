@@ -78,7 +78,9 @@ export const NowPlaying = ({ player, onOpen }) => {
 
             {/* shuffle / previous / play-pause / next / repeat */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+                {/* np-optional: hidden in narrower windows (globals.css), shuffle/repeat are also on the big player */}
                 <button
+                    className="np-optional"
                     onClick={player.toggleShuffle}
                     title={shuffle ? 'Shuffle: on' : 'Shuffle: off'}
                     aria-pressed={shuffle}
@@ -114,6 +116,7 @@ export const NowPlaying = ({ player, onOpen }) => {
                     <SkipForward size={20} />
                 </button>
                 <button
+                    className="np-optional"
                     onClick={player.cycleRepeat}
                     title={REPEAT_TITLES[repeat]}
                     style={{ ...iconButton, ...toggleColor(repeat !== 'off') }}
@@ -177,6 +180,7 @@ export const NowPlaying = ({ player, onOpen }) => {
                     {volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
                 </button>
                 <input
+                    className="np-volume"
                     type="range"
                     min={0}
                     max={1}
