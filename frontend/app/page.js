@@ -236,6 +236,12 @@ export default function Home() {
   const sideOffset = side === 'A' ? 0 : half
   const listTitle = selectedPlaylistId === null ? 'all songs' : selectedPlaylist?.playlistTitle
 
+  // for the heading cassette: is the loaded song in this list, and how far through it is (0 to 1)
+  // uses the backend's duration until the audio has loaded, same as the progress bars
+  const currentInList = visibleSongs.some(s => s.id === player.currentSong?.id)
+  const currentTotal = player.duration || player.currentSong?.duration || 0
+  const currentProgress = currentTotal ? player.currentTime / currentTotal : 0
+
   return (
     <ConfigProvider theme={retroTheme}>
     <div className="flex flex-col flex-1">
@@ -304,11 +310,13 @@ export default function Home() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '48px', marginTop: '8px' }}>
             {/* clicking the cassette opens the big player */}
             <div onClick={() => setPlayerOpen(true)} title="Open the cassette player" style={{ flex: '0 0 300px', transform: 'rotate(-2.5deg)', cursor: 'pointer' }}>
-              {/* shows the open side, and the reels turn while a song from this list is playing */}
+              {/* shows the open side; while a song from this list is loaded the reels turn (when playing)
+                  and the tape moves from the left reel to the right as the song goes on, including when you skip around */}
               <Cassette
                 label={listTitle}
                 side={side}
-                spinning={player.isPlaying && visibleSongs.some(s => s.id === player.currentSong?.id)}
+                spinning={player.isPlaying && currentInList}
+                progress={currentInList ? currentProgress : 0}
               />
             </div>
             <div style={{ minWidth: 0 }}>

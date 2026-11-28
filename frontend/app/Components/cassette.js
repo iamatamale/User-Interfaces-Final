@@ -1,10 +1,17 @@
 'use client'
+import { useId } from 'react'
 import { ScrollingText } from './scrollingText'
 
 // colors used by the cassette drawing
 const cream = '#F2ECE2'
 const ink = '#141414'
 const red = '#D3313A'
+const windowTint = '#2E2A27'  // smoky see-through plastic of the reel window
+const tapeBrown = '#6B4630'   // wound tape
+
+// radius of the wound tape on a reel: empty (just past the hub, which is r=30) to full
+const PACK_MIN = 33
+const PACK_MAX = 58
 
 // the little "+" screws in each corner
 function Screw({ x, y }) {
@@ -35,12 +42,26 @@ function Reel({ x, y, spinning }) {
   )
 }
 
+// the tape wound around a hub: a plain brown disc
+// r is how much tape is on this reel, it doesn't need to spin since it's round
+function TapePack({ x, y, r }) {
+  return <circle cx={x} cy={y} r={r} fill={tapeBrown} />
+}
+
 // cassette drawing from the mockup
 // label: the text on the cream strip at the top
 // side: the letter on the badge on the left, 'A' or 'B'
 // spinning: turns the reels (pass player.isPlaying)
+// progress: 0 to 1, how far through the song; the tape moves from the left reel to the right one
 // controls: buttons shown in the cream window at the bottom (the big player), leave out for the small decorative one
-export function Cassette({ label, side = 'A', spinning = false, controls, style }) {
+export function Cassette({ label, side = 'A', spinning = false, progress = 0, controls, style }) {
+  // unique id for the window clip, in case two cassettes are on the page at once
+  const windowClipId = `cassette-window-${useId().replace(/:/g, '')}`
+  // tape pack sizes: just bigger than the hub when empty, filling past the window edge when full
+  const p = Math.min(1, Math.max(0, progress || 0))
+  const leftPack = PACK_MIN + (1 - p) * (PACK_MAX - PACK_MIN)
+  const rightPack = PACK_MIN + p * (PACK_MAX - PACK_MIN)
+
   return (
     // containerType lets the label text scale with the cassette's width
     <div style={{ position: 'relative', width: '100%', aspectRatio: '640 / 420', containerType: 'inline-size', ...style }}>
@@ -58,12 +79,20 @@ export function Cassette({ label, side = 'A', spinning = false, controls, style 
         <rect x={34} y={108} width={572} height={2.5} fill={ink} />
         <rect x={34} y={246} width={572} height={2.5} fill={ink} />
 
-        {/* reel window */}
+        {/* reel window: smoky see-through window with the wound tape (brown) around each hub */}
+        <defs>
+          <clipPath id={windowClipId}>
+            <rect x={172} y={131} width={296} height={90} rx={45} />
+          </clipPath>
+        </defs>
         <rect x={160} y={120} width={320} height={112} rx={56} fill={ink} />
+        <rect x={172} y={131} width={296} height={90} rx={45} fill={windowTint} />
+        {/* the tape packs, cut off by the window like on a real cassette */}
+        <g clipPath={`url(#${windowClipId})`}>
+          <TapePack x={230} y={176} r={leftPack} />
+          <TapePack x={410} y={176} r={rightPack} />
+        </g>
         <rect x={172} y={131} width={296} height={90} rx={45} fill="none" stroke={cream} strokeWidth={3} />
-        <rect x={270} y={152} width={100} height={46} fill={cream} />
-        <path d="M270 152 a26 23 0 0 1 0 46Z" fill={ink} />
-        <path d="M370 152 a26 23 0 0 0 0 46Z" fill={ink} />
         <Reel x={230} y={176} spinning={spinning} />
         <Reel x={410} y={176} spinning={spinning} />
 
@@ -71,17 +100,18 @@ export function Cassette({ label, side = 'A', spinning = false, controls, style 
         <rect x={50} y={152} width={46} height={50} rx={6} fill={cream} />
         <text x={73} y={190} textAnchor="middle" fontSize={34} fontWeight={700} fill={ink} fontFamily="Arial, sans-serif">{side}</text>
 
-        {/* bottom window: a cream panel for the controls, or the little holes */}
+        {/* bottom window: a cream panel for the controls, or the holes */}
         <path d="M150 412 L192 318 H448 L490 412" fill={ink} stroke={cream} strokeWidth={2.5} />
         {controls ? (
           <rect x={206} y={330} width={228} height={70} fill={cream} />
         ) : (
+          // like a real cassette: one straight row, mirrored around the middle,
+          // round capstan holes on the outside and square guide-pin holes on the inside
           <g fill="none" stroke={cream} strokeWidth={4}>
-            <circle cx={250} cy={366} r={11} />
-            <circle cx={278} cy={360} r={11} />
-            <circle cx={320} cy={358} r={16} />
-            <circle cx={362} cy={360} r={11} />
-            <circle cx={390} cy={366} r={11} />
+            <circle cx={228} cy={372} r={10} />
+            <rect x={267} y={363} width={18} height={18} />
+            <rect x={355} y={363} width={18} height={18} />
+            <circle cx={412} cy={372} r={10} />
           </g>
         )}
 

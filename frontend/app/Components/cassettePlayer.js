@@ -52,6 +52,7 @@ export const CassettePlayer = ({ player }) => {
                 label={song ? `${song.songTitle}${song.author ? ` - ${song.author}` : ''}` : '-- no tape --'}
                 side={currentSide}
                 spinning={isPlaying}
+                progress={percent / 100}
                 style={{ maxWidth: '620px' }}
                 controls={
                     <>
