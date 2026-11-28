@@ -1,7 +1,7 @@
 'use client'
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { Input, Button, Popconfirm, Dropdown, ConfigProvider } from "antd";
+import { Input, Button, Popconfirm, Dropdown, ConfigProvider, Select } from "antd";
 import { AudioPlayer } from "./Components/audioPlayer";
 import { NowPlaying } from "./Components/nowPlaying";
 import { CassettePlayer } from "./Components/cassettePlayer";
@@ -27,6 +27,16 @@ async function api(path, options) {
     throw err
   }
   return data
+}
+
+// ways the song list can be sorted, used by the sort menu next to the side A / side B tabs
+// 'added' keeps the backend's order: download order for all songs, the order songs were added for a playlist
+const byText = (key) => (a, b) => (a[key] || '').localeCompare(b[key] || '', undefined, { sensitivity: 'base' })
+const SORTS = {
+  added: { label: 'date added', compare: null },
+  title: { label: 'title', compare: byText('songTitle') },
+  artist: { label: 'artist', compare: byText('author') },
+  length: { label: 'length', compare: (a, b) => (a.duration || 0) - (b.duration || 0) },
 }
 
 const jsonBody = (body) => ({
@@ -55,6 +65,8 @@ export default function Home() {
   const selectedRef = useRef(null)
   // which half of the open list is shown, like the two sides of a tape
   const [side, setSide] = useState('A')
+  // how the song list is sorted, a key of SORTS
+  const [sortBy, setSortBy] = useState('added')
   // true when the big cassette player is showing instead of a list
   const [playerOpen, setPlayerOpen] = useState(false)
 
@@ -112,6 +124,20 @@ export default function Home() {
       if (selectedRef.current === id) selectPlaylist(null)
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  // returns true on success so the sidebar knows to close its rename box
+  // the heading and cassette label read the name from playlists, so they update too
+  const renamePlaylist = async (id, playlistTitle) => {
+    setError(null)
+    try {
+      const updated = await api(`/playlists/${id}`, { method: 'PATCH', ...jsonBody({ playlistTitle }) })
+      setPlaylists(prev => prev.map(p => p.id === id ? updated : p))
+      return true
+    } catch (err) {
+      setError(err.message)
+      return false
     }
   }
 
@@ -198,8 +224,11 @@ export default function Home() {
   }
 
   const selectedPlaylist = playlists.find(p => p.id === selectedPlaylistId)
-  // the songs shown in the main area, and the queue when you press play on one
-  const visibleSongs = selectedPlaylistId === null ? songs : playlistSongs
+  // the songs shown in the main area (sorted), and the queue when you press play on one
+  // so next / previous follow the order you see
+  const listSongs = selectedPlaylistId === null ? songs : playlistSongs
+  const sortCompare = SORTS[sortBy].compare
+  const visibleSongs = sortCompare ? [...listSongs].sort(sortCompare) : listSongs
 
   // side A is the first half of the list, side B the second half
   const half = Math.ceil(visibleSongs.length / 2)
@@ -223,6 +252,7 @@ export default function Home() {
           onSelect={selectPlaylist}
           onCreate={createPlaylist}
           onDelete={deletePlaylist}
+          onRename={renamePlaylist}
           playerOpen={playerOpen}
           onOpenPlayer={() => setPlayerOpen(true)}
           isPlaying={player.isPlaying}
@@ -246,6 +276,16 @@ export default function Home() {
               <Button type="primary" onClick={handleVideoDownload} loading={loading} style={{ fontSize: '16px', padding: '0 24px' }}>
                 download
               </Button>
+            </div>
+            {/* thin bar under the box while a download runs. the backend only answers once the download is done,
+                so there's no real percentage to show: the red piece just keeps sliding across (see .download-bar in globals.css).
+                the 4px space is always there so the page doesn't jump when the bar appears */}
+            <div style={{ width: 'min(560px, 100%)', height: '4px', margin: '10px auto 0' }}>
+              {loading && (
+                <div role="progressbar" aria-label="Downloading song" className="download-bar" style={{ height: '100%', background: colors.line, overflow: 'hidden' }}>
+                  <div style={{ width: '30%', height: '100%', background: colors.red }} />
+                </div>
+              )}
             </div>
             {downloadError && <div style={{ color: colors.red, marginTop: '8px', textAlign: 'center' }}>{downloadError}</div>}
           </section>
@@ -282,7 +322,7 @@ export default function Home() {
           </div>
 
           {/* side A / side B tabs, with a line above and below */}
-          <div style={{ display: 'flex', gap: '60px', padding: '12px 4px', borderTop: `2px solid ${colors.line}`, borderBottom: `2px solid ${colors.line}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '60px', padding: '12px 4px', borderTop: `2px solid ${colors.line}`, borderBottom: `2px solid ${colors.line}` }}>
             {['A', 'B'].map(letter => (
               <button
                 key={letter}
@@ -294,6 +334,20 @@ export default function Home() {
                 SIDE {letter}
               </button>
             ))}
+            {/* sort menu, pushed to the right end of the tabs */}
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px', color: colors.muted, fontSize: '14px' }}>
+              sort by
+              <Select
+                size="small"
+                variant="borderless"
+                value={sortBy}
+                onChange={setSortBy}
+                options={Object.entries(SORTS).map(([value, { label }]) => ({ value, label }))}
+                popupMatchSelectWidth={false}
+                aria-label="Sort songs by"
+                style={{ minWidth: '110px' }}
+              />
+            </div>
           </div>
 
           {/* the songs on this side of the list, each with its own buttons */}

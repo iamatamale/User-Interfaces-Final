@@ -123,7 +123,9 @@ export const NowPlaying = ({ player, onOpen }) => {
             </div>
 
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '12px', color: colors.red, letterSpacing: '0.12em' }}>
+                {/* "NOW PLAYING" and the song name on one line; baseline lines up the different font sizes */}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+                <div style={{ flexShrink: 0, fontSize: '12px', color: colors.red, letterSpacing: '0.12em' }}>
                     {!song ? 'NOTHING PLAYING' : isPlaying ? 'NOW PLAYING' : 'PAUSED'}
                 </div>
                 {/* clicking the song name opens the big cassette player */}
@@ -132,6 +134,8 @@ export const NowPlaying = ({ player, onOpen }) => {
                     title={song ? 'Open the cassette player' : undefined}
                     className={song ? 'hover:underline' : undefined}
                     style={{
+                        flex: 1,
+                        minWidth: 0,
                         fontSize: '15px',
                         fontWeight: 700,
                         cursor: song ? 'pointer' : 'default'
@@ -148,6 +152,7 @@ export const NowPlaying = ({ player, onOpen }) => {
                             <span style={{ fontWeight: 400, color: colors.muted }}>pick a song to start listening</span>
                         )}
                     </ScrollingText>
+                </div>
                 </div>
                 {/* progress bar, drag to seek */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>

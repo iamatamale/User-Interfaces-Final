@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { be_url } from '../config';
+import { useStoredNumber } from './useStoredNumber';
 
 // repeat cycles through these when the repeat button is clicked
 const REPEAT_MODES = ['off', 'all', 'one'];
@@ -33,7 +34,10 @@ export function usePlayer() {
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     // master volume (0 to 1), and the volume to go back to when unmuting
-    const [volume, setVolumeState] = useState(1);
+    // saved in the browser, so the volume is remembered after a reload
+    const [storedVolume, setVolumeState] = useStoredNumber('volume', 1);
+    // keep a saved value between 0 and 1 in case it was edited by hand
+    const volume = Math.min(1, Math.max(0, storedVolume));
     const previousVolumeRef = useRef(1);
 
     const currentSrc = currentSong ? `${be_url}${currentSong.audioUrl}` : null;

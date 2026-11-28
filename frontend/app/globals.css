@@ -40,9 +40,29 @@ body {
   animation: marquee var(--marquee-duration) linear infinite;
 }
 
+/* download progress bar in page.js: the red piece slides from off the left edge to off the right edge */
+@keyframes download-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+
+.download-bar > div {
+  animation: download-slide 1.2s ease-in-out infinite;
+}
+
 /* no scrolling for people who turn off animations in their OS; the text just fades out at the edge */
+/* the download bar fills in solid and gently pulses instead of sliding */
 @media (prefers-reduced-motion: reduce) {
   .marquee .marquee-track {
     animation: none !important;
   }
+  .download-bar > div {
+    width: 100% !important;
+    animation: download-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes download-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
