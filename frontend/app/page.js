@@ -8,6 +8,8 @@ import { CassettePlayer } from "./Components/cassettePlayer";
 import { Sidebar } from "./Components/sidebar";
 import { EditSongModal } from "./Components/editSongModal";
 import { Cassette } from "./Components/cassette";
+import { AudioVisualizer } from "./Components/audioVisualizer";
+import { Eye, EyeOff } from "lucide-react";
 import { usePlayer } from "./hooks/usePlayer";
 import { formatTime, formatTotalDuration } from "./utils/formatTime";
 import { be_url } from "./config";
@@ -69,6 +71,8 @@ export default function Home() {
   const [sortBy, setSortBy] = useState('added')
   // true when the big cassette player is showing instead of a list
   const [playerOpen, setPlayerOpen] = useState(false)
+  // the eye button in the bottom right shows/hides the background visualizer
+  const [showVisualizer, setShowVisualizer] = useState(true)
 
   // playback for the whole page (one <audio>, queue, next/previous, volume)
   const player = usePlayer()
@@ -261,7 +265,27 @@ export default function Home() {
           isPlaying={player.isPlaying}
         />
 
-        <main className="flex flex-col flex-1 gap-4" style={{ minWidth: 0, maxWidth: '820px', margin: '0 auto' }}>
+        {/* everything right of the sidebar, with the audio visualizer behind it */}
+        <div className="flex flex-1" style={{ position: 'relative', minWidth: 0 }}>
+        {/* -28px stretches it over the page padding and the gap, so it runs from the sidebar's edge to the window's edge */}
+        {showVisualizer && <AudioVisualizer analyser={player.analyser} style={{ inset: '-28px' }} />}
+
+        {/* eye toggle for the visualizer, pinned to the bottom right corner (12px from the window's edge) */}
+        <button
+          onClick={() => setShowVisualizer(v => !v)}
+          aria-pressed={showVisualizer}
+          title={showVisualizer ? 'Hide visualizer' : 'Show visualizer'}
+          aria-label={showVisualizer ? 'Hide visualizer' : 'Show visualizer'}
+          style={{
+            position: 'absolute', right: '-16px', bottom: '-16px', zIndex: 2,
+            display: 'flex', padding: '6px', background: 'transparent', border: 'none', cursor: 'pointer',
+            color: showVisualizer ? colors.red : colors.muted,
+          }}
+        >
+          {showVisualizer ? <Eye size={22} /> : <EyeOff size={22} />}
+        </button>
+
+        <main className="flex flex-col flex-1 gap-4" style={{ position: 'relative', zIndex: 1, minWidth: 0, maxWidth: '820px', margin: '0 auto' }}>
           {/* import a song from a youtube url, centered at the top like the mockup */}
           <section>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '35px' }}>
@@ -424,6 +448,7 @@ export default function Home() {
           </>
           )}
         </main>
+        </div>
       </div>
 
       {/* key resets the popup's inputs whenever a different song is opened */}
