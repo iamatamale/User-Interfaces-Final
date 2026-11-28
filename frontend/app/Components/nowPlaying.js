@@ -2,6 +2,7 @@ import React from 'react';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Music, Shuffle, Repeat, Repeat1 } from 'lucide-react';
 import { be_url } from '../config';
 import { formatTime } from '../utils/formatTime';
+import { colors } from '../theme';
 
 const REPEAT_TITLES = { off: 'Repeat: off', all: 'Repeat: all', one: 'Repeat: one song' };
 
@@ -13,20 +14,21 @@ const iconButton = {
     justifyContent: 'center',
     cursor: 'pointer',
     padding: 0,
-    color: '#333'
+    color: colors.ink
 };
 
 // bar stuck to the top of the screen with the current song, controls, progress and master volume
 // player is what usePlayer() returns
 // always shown; before anything plays it says "Nothing playing" and the song controls are disabled
-export const NowPlaying = ({ player }) => {
+// onOpen: called when the song name is clicked, opens the big cassette player
+export const NowPlaying = ({ player, onOpen }) => {
     const { currentSong: song, isPlaying, currentTime, duration, volume, hasNext, shuffle, repeat } = player;
     const thumbnailSrc = song?.thumbnailUrl ? `${be_url}${song.thumbnailUrl}` : null;
     // fall back to the duration from the backend until the audio has loaded
     const total = song ? (duration || song.duration || 0) : 0;
     const disabledStyle = (enabled) => ({ opacity: enabled ? 1 : 0.35, cursor: enabled ? 'pointer' : 'default' });
-    // shuffle / repeat are blue when on, grey when off
-    const toggleColor = (on) => ({ color: on ? '#4A90D9' : '#999' });
+    // shuffle / repeat are red when on, grey when off
+    const toggleColor = (on) => ({ color: on ? colors.red : colors.muted });
 
     return (
         <div
@@ -37,10 +39,9 @@ export const NowPlaying = ({ player }) => {
                 alignItems: 'center',
                 gap: '16px',
                 padding: '10px 16px',
-                background: '#FFFFFF',
-                borderBottom: '1px solid #E3E8EF',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-                color: 'black',
+                background: colors.panel,
+                borderBottom: `2px solid ${colors.line}`,
+                color: colors.ink,
                 zIndex: 10
             }}
         >
@@ -51,8 +52,8 @@ export const NowPlaying = ({ player }) => {
                     style={{
                         width: '48px',
                         height: '48px',
-                        borderRadius: '8px',
                         objectFit: 'cover',
+                        border: `2px solid ${colors.ink}`,
                         flexShrink: 0
                     }}
                 />
@@ -62,9 +63,8 @@ export const NowPlaying = ({ player }) => {
                     style={{
                         width: '48px',
                         height: '48px',
-                        borderRadius: '8px',
-                        background: '#E3E8EF',
-                        color: '#999',
+                        background: colors.ink,
+                        color: colors.panel,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -95,13 +95,14 @@ export const NowPlaying = ({ player }) => {
                     style={{
                         ...iconButton,
                         ...disabledStyle(!!song),
-                        background: '#AACCEE',
+                        background: colors.red,
+                        color: colors.panel,
                         width: '40px',
                         height: '40px',
-                        borderRadius: '50%'
+                        boxShadow: '0 2px 0 rgba(0, 0, 0, 0.15)'
                     }}
                 >
-                    {isPlaying ? <Pause size={20} /> : <Play size={20} />}
+                    {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
                 </button>
                 <button
                     onClick={player.next}
@@ -121,30 +122,35 @@ export const NowPlaying = ({ player }) => {
             </div>
 
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '12px', color: '#4A90D9', fontWeight: 600 }}>
-                    {!song ? 'Nothing playing' : isPlaying ? 'Now Playing' : 'Paused'}
+                <div style={{ fontSize: '12px', color: colors.red, letterSpacing: '0.12em' }}>
+                    {!song ? 'NOTHING PLAYING' : isPlaying ? 'NOW PLAYING' : 'PAUSED'}
                 </div>
+                {/* clicking the song name opens the big cassette player */}
                 <div
+                    onClick={song ? onOpen : undefined}
+                    title={song ? 'Open the cassette player' : undefined}
+                    className={song ? 'hover:underline' : undefined}
                     style={{
                         fontSize: '15px',
-                        fontWeight: 600,
+                        fontWeight: 700,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
-                        textOverflow: 'ellipsis'
+                        textOverflow: 'ellipsis',
+                        cursor: song ? 'pointer' : 'default'
                     }}
                 >
                     {song ? (
                         <>
                             {song.songTitle}
-                            {song.author && <span style={{ fontWeight: 400, color: '#666' }}> · {song.author}</span>}
+                            {song.author && <span style={{ fontWeight: 400, color: colors.text }}> - {song.author}</span>}
                         </>
                     ) : (
-                        <span style={{ fontWeight: 400, color: '#888' }}>Pick a song to start listening</span>
+                        <span style={{ fontWeight: 400, color: colors.muted }}>pick a song to start listening</span>
                     )}
                 </div>
                 {/* progress bar, drag to seek */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                    <span style={{ fontSize: '12px', color: '#666' }}>{formatTime(currentTime)}</span>
+                    <span style={{ fontSize: '12px', color: colors.muted }}>{formatTime(currentTime)}</span>
                     <input
                         type="range"
                         min={0}
@@ -153,15 +159,15 @@ export const NowPlaying = ({ player }) => {
                         value={Math.min(currentTime, total)}
                         disabled={!song}
                         onChange={(e) => player.seek(Number(e.target.value))}
-                        style={{ flex: 1, accentColor: '#4A90D9', cursor: 'pointer' }}
+                        style={{ flex: 1, accentColor: colors.red, cursor: 'pointer' }}
                     />
-                    <span style={{ fontSize: '12px', color: '#666' }}>{formatTime(total)}</span>
+                    <span style={{ fontSize: '12px', color: colors.muted }}>{formatTime(total)}</span>
                 </div>
             </div>
 
             {/* master volume */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                <button onClick={player.toggleMute} style={{ ...iconButton, color: '#666' }}>
+                <button onClick={player.toggleMute} style={{ ...iconButton, color: colors.text }}>
                     {volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
                 </button>
                 <input
@@ -173,7 +179,7 @@ export const NowPlaying = ({ player }) => {
                     onChange={(e) => player.setVolume(Number(e.target.value))}
                     style={{
                         width: '100px',
-                        accentColor: '#4A90D9',
+                        accentColor: colors.red,
                         cursor: 'pointer'
                     }}
                 />

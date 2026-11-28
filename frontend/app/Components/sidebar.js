@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { Input, Button, Popconfirm } from 'antd';
-import { ListMusic, Music, Trash2 } from 'lucide-react';
+import { Input, Popconfirm } from 'antd';
+import { Trash2 } from 'lucide-react';
+import { colors } from '../theme';
 
-// left sidebar: "All Songs" plus every playlist, with a box to create a new one
+// left sidebar: "now playing", "all songs" plus every playlist, and "+ new playlist" to create one
 // selectedId is null when "All Songs" is selected
-export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete }) => {
+// playerOpen: the big cassette player is showing, so "now playing" is highlighted instead of a list
+// onOpenPlayer: called when "now playing" is clicked
+// isPlaying: shows the little red bars next to "now playing"
+export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, playerOpen = false, onOpenPlayer, isPlaying = false }) => {
     const [newTitle, setNewTitle] = useState('');
     const [creating, setCreating] = useState(false);
+    // the new playlist box only shows after clicking "+ new playlist"
+    const [showInput, setShowInput] = useState(false);
 
     const handleCreate = async () => {
         const title = newTitle.trim();
@@ -15,20 +21,26 @@ export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete })
         // onCreate returns true when the playlist was made, so the box only clears on success
         const ok = await onCreate(title);
         setCreating(false);
-        if (ok) setNewTitle('');
+        if (ok) {
+            setNewTitle('');
+            setShowInput(false);
+        }
     };
 
+    // selected rows get a darker background and a red bar on the left (the inset box-shadow)
     const itemStyle = (selected) => ({
         display: 'flex',
         alignItems: 'center',
-        gap: '10px',
+        gap: '12px',
         width: '100%',
-        padding: '8px 10px',
-        borderRadius: '8px',
+        padding: '12px 24px',
         border: 'none',
-        background: selected ? '#E6F0FA' : 'transparent',
-        color: selected ? '#1F5FA0' : '#333',
-        fontWeight: selected ? 600 : 400,
+        background: selected ? colors.active : 'transparent',
+        boxShadow: selected ? `inset 6px 0 0 ${colors.red}` : 'none',
+        color: colors.text,
+        fontFamily: 'inherit',
+        fontSize: '15px',
+        letterSpacing: 'inherit',
         cursor: 'pointer',
         textAlign: 'left'
     });
@@ -36,57 +48,81 @@ export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete })
     return (
         <aside
             style={{
-                width: '240px',
+                width: '260px',
                 flexShrink: 0,
-                padding: '16px 12px',
-                borderRight: '1px solid #E3E8EF',
-                background: '#FAFBFC',
-                color: 'black',
+                padding: '24px 0',
+                background: colors.panel,
+                border: `1px solid ${colors.line}`,
+                borderRadius: '6px',
+                color: colors.text,
                 display: 'flex',
-                flexDirection: 'column',
-                gap: '4px'
+                flexDirection: 'column'
             }}
         >
-            <button onClick={() => onSelect(null)} style={itemStyle(selectedId === null)}>
-                <Music size={18} />
-                All Songs
+            <button onClick={onOpenPlayer} style={{ ...itemStyle(playerOpen), justifyContent: 'space-between' }}>
+                now playing
+                {/* three red bars while music is playing */}
+                {isPlaying && (
+                    <span style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '16px' }}>
+                        <span style={{ width: '4px', height: '60%', background: colors.red }} />
+                        <span style={{ width: '4px', height: '100%', background: colors.red }} />
+                        <span style={{ width: '4px', height: '40%', background: colors.red }} />
+                    </span>
+                )}
             </button>
 
-            <div style={{ fontSize: '12px', fontWeight: 600, color: '#888', margin: '16px 10px 4px', textTransform: 'uppercase' }}>
-                Playlists
+            <div style={{ fontSize: '13px', color: colors.muted, margin: '22px 24px 8px', paddingBottom: '14px', borderBottom: `2px solid ${colors.line}`, letterSpacing: '0.12em' }}>
+                PLAYLISTS
             </div>
 
+            <button onClick={() => onSelect(null)} style={itemStyle(!playerOpen && selectedId === null)}>
+                all songs
+            </button>
+
             {playlists.length === 0 && (
-                <div style={{ fontSize: '13px', color: '#888', padding: '4px 10px' }}>No playlists yet</div>
+                <div style={{ fontSize: '13px', color: colors.muted, padding: '8px 24px' }}>no playlists yet</div>
             )}
 
             {playlists.map((p) => (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center' }}>
-                    <button onClick={() => onSelect(p.id)} style={{ ...itemStyle(selectedId === p.id), minWidth: 0 }}>
-                        <ListMusic size={18} style={{ flexShrink: 0 }} />
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
+                    <button onClick={() => onSelect(p.id)} style={{ ...itemStyle(!playerOpen && selectedId === p.id), minWidth: 0, paddingRight: '44px' }}>
                         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {p.playlistTitle}
                         </span>
-                        <span style={{ fontSize: '12px', color: '#888' }}>{p.songCount}</span>
+                        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.songCount}</span>
                     </button>
                     <Popconfirm title="Delete this playlist?" description="The songs are kept." onConfirm={() => onDelete(p.id)}>
-                        <button title="Delete playlist" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#999', padding: '4px', display: 'flex' }}>
-                            <Trash2 size={15} />
+                        <button title="Delete playlist" style={{ position: 'absolute', right: '12px', background: 'transparent', border: 'none', cursor: 'pointer', color: colors.muted, padding: '4px', display: 'flex' }}>
+                            <Trash2 size={14} />
                         </button>
                     </Popconfirm>
                 </div>
             ))}
 
-            {/* create a playlist */}
-            <div style={{ display: 'flex', gap: '6px', marginTop: '12px' }}>
-                <Input
-                    size="small"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    onPressEnter={handleCreate}
-                    placeholder="New playlist"
-                />
-                <Button size="small" onClick={handleCreate} loading={creating}>Add</Button>
+            {/* create a playlist, pushed to the bottom of the sidebar */}
+            <div style={{ marginTop: 'auto', padding: '16px 24px 0' }}>
+                {showInput ? (
+                    <Input
+                        autoFocus
+                        variant="underlined"
+                        value={newTitle}
+                        disabled={creating}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        onPressEnter={handleCreate}
+                        // escape, or clicking away from an empty box, hides it again
+                        onKeyDown={(e) => e.key === 'Escape' && setShowInput(false)}
+                        onBlur={() => !newTitle && setShowInput(false)}
+                        placeholder="playlist name, then enter"
+                    />
+                ) : (
+                    <button
+                        onClick={() => setShowInput(true)}
+                        className="hover:underline"
+                        style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: '16px', letterSpacing: 'inherit', color: colors.red }}
+                    >
+                        + new playlist
+                    </button>
+                )}
             </div>
         </aside>
     )
