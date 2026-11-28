@@ -1,18 +1,61 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Input, Popconfirm } from 'antd';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { colors } from '../theme';
+import { ScrollingText } from './scrollingText';
 
 // left sidebar: "now playing", "all songs" plus every playlist, and "+ new playlist" to create one
 // selectedId is null when "All Songs" is selected
 // playerOpen: the big cassette player is showing, so "now playing" is highlighted instead of a list
 // onOpenPlayer: called when "now playing" is clicked
 // isPlaying: shows the little red bars next to "now playing"
-export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, playerOpen = false, onOpenPlayer, isPlaying = false }) => {
+// onRename(id, title): saves a new playlist name, returns true on success
+export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, onRename, playerOpen = false, onOpenPlayer, isPlaying = false }) => {
     const [newTitle, setNewTitle] = useState('');
     const [creating, setCreating] = useState(false);
     // the new playlist box only shows after clicking "+ new playlist"
     const [showInput, setShowInput] = useState(false);
+    // the playlist being renamed (null = none) and the text in its box
+    const [renamingId, setRenamingId] = useState(null);
+    const [renameText, setRenameText] = useState('');
+    const [savingRename, setSavingRename] = useState(false);
+    const savingRenameRef = useRef(false);
+
+    const startRename = (playlist) => {
+        setRenamingId(playlist.id);
+        setRenameText(playlist.playlistTitle);
+    };
+
+    // empty or unchanged names just close the box without calling the backend
+    const saveRename = async () => {
+        // enter saves and then the box disappears, which can also fire blur (another save);
+        // the ref blocks that second save straight away, before the re-render
+        if (renamingId === null || savingRenameRef.current) return;
+        const playlist = playlists.find(p => p.id === renamingId);
+        const title = renameText.trim();
+        if (!title || !playlist || title === playlist.playlistTitle) {
+            setRenamingId(null);
+            return;
+        }
+        savingRenameRef.current = true;
+        setSavingRename(true);
+        const ok = await onRename(renamingId, title);
+        savingRenameRef.current = false;
+        setSavingRename(false);
+        // on failure the box stays open so the name can be fixed (the error shows at the top of the page)
+        if (ok) setRenamingId(null);
+    };
+
+    // the little pencil / trash buttons on the right of each playlist
+    const iconButtonStyle = {
+        position: 'absolute',
+        background: 'transparent',
+        border: 'none',
+        cursor: 'pointer',
+        color: colors.muted,
+        padding: '4px',
+        display: 'flex'
+    };
 
     const handleCreate = async () => {
         const title = newTitle.trim();
@@ -85,17 +128,47 @@ export const Sidebar = ({ playlists, selectedId, onSelect, onCreate, onDelete, p
 
             {playlists.map((p) => (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-                    <button onClick={() => onSelect(p.id)} style={{ ...itemStyle(!playerOpen && selectedId === p.id), minWidth: 0, paddingRight: '44px' }}>
-                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {p.playlistTitle}
-                        </span>
-                        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.songCount}</span>
-                    </button>
-                    <Popconfirm title="Delete this playlist?" description="The songs are kept." onConfirm={() => onDelete(p.id)}>
-                        <button title="Delete playlist" style={{ position: 'absolute', right: '12px', background: 'transparent', border: 'none', cursor: 'pointer', color: colors.muted, padding: '4px', display: 'flex' }}>
-                            <Trash2 size={14} />
-                        </button>
-                    </Popconfirm>
+                    {renamingId === p.id ? (
+                        // renaming: the name turns into a text box (enter or clicking away saves, escape cancels)
+                        <div style={{ ...itemStyle(true), cursor: 'default' }}>
+                            <Input
+                                autoFocus
+                                variant="underlined"
+                                value={renameText}
+                                disabled={savingRename}
+                                onChange={(e) => setRenameText(e.target.value)}
+                                onPressEnter={saveRename}
+                                onKeyDown={(e) => e.key === 'Escape' && setRenamingId(null)}
+                                onBlur={saveRename}
+                                onFocus={(e) => e.target.select()}
+                                aria-label="Playlist name"
+                            />
+                        </div>
+                    ) : (
+                        <>
+                            {/* marquee-host: hovering the row scrolls a name that doesn't fit */}
+                            {/* double-clicking the name also starts renaming */}
+                            <button
+                                onClick={() => onSelect(p.id)}
+                                onDoubleClick={() => startRename(p)}
+                                className="marquee-host"
+                                style={{ ...itemStyle(!playerOpen && selectedId === p.id), minWidth: 0, paddingRight: '72px' }}
+                            >
+                                <ScrollingText mode="hover" style={{ flex: 1 }}>
+                                    {p.playlistTitle}
+                                </ScrollingText>
+                                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{p.songCount}</span>
+                            </button>
+                            <button title="Rename playlist" onClick={() => startRename(p)} style={{ ...iconButtonStyle, right: '38px' }}>
+                                <Pencil size={14} />
+                            </button>
+                            <Popconfirm title="Delete this playlist?" description="The songs are kept." onConfirm={() => onDelete(p.id)}>
+                                <button title="Delete playlist" style={{ ...iconButtonStyle, right: '12px' }}>
+                                    <Trash2 size={14} />
+                                </button>
+                            </Popconfirm>
+                        </>
+                    )}
                 </div>
             ))}
 

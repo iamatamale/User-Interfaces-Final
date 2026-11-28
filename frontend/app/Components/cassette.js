@@ -1,4 +1,5 @@
 'use client'
+import { ScrollingText } from './scrollingText'
 
 // colors used by the cassette drawing
 const cream = '#F2ECE2'
@@ -47,9 +48,10 @@ function Reel({ x, y, spinning }) {
 
 // cassette drawing from the mockup
 // label: the text on the cream strip at the top
+// side: the letter on the badge on the left, 'A' or 'B'
 // spinning: turns the reels (pass player.isPlaying)
 // controls: buttons shown in the cream window at the bottom (the big player), leave out for the small decorative one
-export function Cassette({ label, spinning = false, controls, style }) {
+export function Cassette({ label, side = 'A', spinning = false, controls, style }) {
   return (
     // containerType lets the label text scale with the cassette's width
     <div style={{ position: 'relative', width: '100%', aspectRatio: '640 / 420', containerType: 'inline-size', ...style }}>
@@ -78,7 +80,7 @@ export function Cassette({ label, spinning = false, controls, style }) {
 
         {/* side A badge, right badge and sparkles */}
         <rect x={50} y={152} width={46} height={50} rx={6} fill={cream} />
-        <text x={73} y={190} textAnchor="middle" fontSize={34} fontWeight={700} fill={ink} fontFamily="Arial, sans-serif">A</text>
+        <text x={73} y={190} textAnchor="middle" fontSize={34} fontWeight={700} fill={ink} fontFamily="Arial, sans-serif">{side}</text>
         <rect x={538} y={128} width={52} height={66} rx={7} fill={ink} stroke={cream} strokeWidth={2} />
         <Sparkle x={564} y={161} s={1.1} fill={cream} />
         <Sparkle x={78} y={128} />
@@ -105,7 +107,7 @@ export function Cassette({ label, spinning = false, controls, style }) {
         <Screw x={602} y={382} />
       </svg>
 
-      {/* label text sits on top of the cream strip, cut off with ... if it's too long */}
+      {/* label text sits on top of the cream strip, scrolls sideways if it's too long */}
       <div
         title={label}
         style={{
@@ -114,7 +116,8 @@ export function Cassette({ label, spinning = false, controls, style }) {
           fontSize: '4.2cqi', color: ink, letterSpacing: '0.06em',
         }}
       >
-        <span style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{label}</span>
+        {/* maxWidth keeps short labels centered, long ones fill the strip and scroll */}
+        <ScrollingText style={{ maxWidth: '100%' }}>{label}</ScrollingText>
       </div>
 
       {/* controls sit on top of the cream panel in the bottom window */}
