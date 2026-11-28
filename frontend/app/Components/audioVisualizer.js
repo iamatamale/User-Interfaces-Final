@@ -3,6 +3,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { colors } from '../theme';
+import { CanvasVisualizer, CANVAS_STYLES } from './canvasVisualizer';
+
+// every visualizer style in switching order: the three.js bars below, then the 2D canvas halo
+export const VISUALIZER_MODES = ['bars', ...CANVAS_STYLES];
 
 const BAR_COUNT = 64;
 // tallest a bar can get, as a fraction of the visualizer's height
@@ -56,7 +60,8 @@ const Bars = ({ analyser }) => {
 
 // background visualizer driven by a Web Audio AnalyserNode (player.analyser), renders nothing until one exists
 // it fills its parent (which needs position: relative), sits behind the content and ignores the mouse
-export const AudioVisualizer = ({ analyser, style }) => {
+// mode: one of VISUALIZER_MODES
+export const AudioVisualizer = ({ analyser, mode = 'bars', style }) => {
     if (!analyser) return null;
 
     return (
@@ -64,7 +69,10 @@ export const AudioVisualizer = ({ analyser, style }) => {
             aria-hidden="true"
             style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.25, ...style }}
         >
-            {/* the canvas is see-through, so the page's tan background shows between the bars */}
+            {CANVAS_STYLES.includes(mode) ? (
+                <CanvasVisualizer analyser={analyser} style={mode} />
+            ) : (
+            /* the canvas is see-through, so the page's tan background shows between the bars */
             <Canvas
                 orthographic
                 camera={{ position: [0, 0, 10] }}
@@ -80,6 +88,7 @@ export const AudioVisualizer = ({ analyser, style }) => {
             >
                 <Bars analyser={analyser} />
             </Canvas>
+            )}
         </div>
     );
 };
