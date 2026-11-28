@@ -39,6 +39,37 @@ export function usePlayer() {
     // keep a saved value between 0 and 1 in case it was edited by hand
     const volume = Math.min(1, Math.max(0, storedVolume));
     const previousVolumeRef = useRef(1);
+    // web audio analyser for the background visualizer, made on the first play
+    const audioCtxRef = useRef(null);
+    const [analyser, setAnalyser] = useState(null);
+
+    // browsers only let an AudioContext start after the user has clicked something, and
+    // createMediaElementSource can only be called once per <audio>, so this runs once on the first play
+    // the context is never closed: closing it would cut the audio, and the audio element lives as long as the page
+    // in a try/catch so if it fails the song still plays, just without the visualizer
+    const ensureAnalyser = () => {
+        if (audioCtxRef.current) {
+            if (audioCtxRef.current.state === 'suspended') audioCtxRef.current.resume();
+            return;
+        }
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            const source = audioCtx.createMediaElementSource(audioRef.current);
+            const analyserNode = audioCtx.createAnalyser();
+            analyserNode.fftSize = 128;
+            // sensitivity: a sound this loud (in dB) fills a bar to the top. the default is -30,
+            // higher = less sensitive (bars need louder sound to max out), lower = more sensitive
+            analyserNode.maxDecibels = -20;
+            // audio -> analyser -> speakers
+            source.connect(analyserNode);
+            analyserNode.connect(audioCtx.destination);
+            audioCtxRef.current = audioCtx;
+            setAnalyser(analyserNode);
+        } catch (err) {
+            console.error('Audio visualizer setup failed, continuing without it:', err);
+        }
+    };
 
     const currentSrc = currentSong ? `${be_url}${currentSong.audioUrl}` : null;
 
@@ -192,7 +223,9 @@ export function usePlayer() {
     const audioElement = (
         <audio
             ref={audioRef}
-            onPlay={() => setIsPlaying(true)}
+            // the songs come from the backend on another port, the analyser can only read them with cors
+            crossOrigin="anonymous"
+            onPlay={() => { ensureAnalyser(); setIsPlaying(true); }}
             onPause={() => setIsPlaying(false)}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
@@ -202,6 +235,7 @@ export function usePlayer() {
 
     return {
         audioElement,
+        analyser,
         currentSong,
         isPlaying,
         currentTime,
