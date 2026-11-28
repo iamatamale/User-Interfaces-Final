@@ -19,7 +19,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata = {
-  title: "UI Final",
+  title: "Side A",
   description: "TODO",
 };
 

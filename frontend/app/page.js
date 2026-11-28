@@ -148,6 +148,8 @@ export default function Home() {
       // a url that was already downloaded returns the existing song, so don't add it twice
       const newSongs = songs.some( s => s.id === data.id) ? songs : [...songs, data]
       setSongs(newSongs)
+      // clear the input box so the next url can be pasted straight in
+      setYoutubeURL('')
 
       //jump to all songs, on whichever side the new song landed
       const index = newSongs.findIndex(s => s.id === data.id) 
